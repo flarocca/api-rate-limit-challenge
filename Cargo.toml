@@ -1,0 +1,55 @@
+[workspace]
+members = [
+    "libs/postgres_models",
+    "libs/redis_cache",
+    "services/api",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Squads Engineering", "Facundo La Rocca"]
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1.48.0", features = ["full"] }
+
+# Web framework
+axum = { version = "0.8.7", features = ["macros"] }
+tower = { version = "0.5.2", features = ["full"] }
+tower-http = { version = "0.6.7", features = ["trace", "cors", "compression-full"] }
+validator = { version = "0.20.0", features = ["derive"] }
+
+# Database
+diesel = { version = "2.3.4", features = ["postgres", "chrono", "uuid", "serde_json"] }
+diesel-async = { version = "0.7.4", features = ["postgres", "bb8"] }
+bb8 = "0.9.1"
+
+# Redis
+redis = { version = "0.32.7", features = ["tokio-comp", "connection-manager"] }
+deadpool-redis = "0.22.0"
+
+# Serialization
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+
+# Error handling
+thiserror = "2.0.17"
+anyhow = "1.0.100"
+
+# Logging
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.20", features = ["env-filter", "json", "fmt"] }
+tracing-log = "0.2.0"
+
+# Utils
+uuid = { version = "1.18.1", features = ["v4", "serde"] }
+chrono = { version = "0.4.42", features = ["serde"] }
+dotenvy = "0.15.7"
+url = "2.5.7"
+config = "0.15.19"
+
+# Testing
+reqwest = { version = "0.12.24", features = ["json"] }
+

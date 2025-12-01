@@ -1,0 +1,110 @@
+x-api-common: &api-common
+  build: .
+  environment:
+    DATABASE__URL: postgres://postgres:postgres@postgres:5432/transaction_queue
+    DATABASE__MAX_SIZE: 20
+    DATABASE__MIN_IDLE: 5
+    DATABASE__CONNECTION_TIMEOUT_MS: 3000
+    DATABASE__IDLE_TIMEOUT_MS: 300000
+    REDIS__URL: redis://redis:6379
+    REDIS__MAX_SIZE: 24
+    REDIS__TIMEOUT_WAIT_MS: 3000
+    REDIS__TIMEOUT_CREATE_MS: 3000
+    REDIS__TIMEOUT_RECYCLE_MS: 3000
+    RUST_LOG: transaction_queue_api=debug,tower_http=debug
+    PORT: 3033
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - ./.env:/app/.env:ro
+
+services:
+  postgres:
+    container_name: database
+    profiles:
+      - infra
+      - api
+      - lb
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: transaction_queue
+    ports:
+      - "5440:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    container_name: cache
+    profiles:
+      - infra
+      - api
+      - lb
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api1:
+    <<: *api-common
+    container_name: api1
+    profiles:
+      - lb
+
+  api2:
+    <<: *api-common
+    container_name: api2
+    profiles:
+      - lb
+
+  api3:
+    <<: *api-common
+    container_name: api3
+    profiles:
+      - lb
+
+  api4:
+    <<: *api-common
+    container_name: api4
+    profiles:
+      - lb
+
+  nginx:
+    container_name: load_balancer
+    profiles:
+      - lb
+    image: nginx:alpine
+    depends_on:
+      - api1
+      - api2
+      - api3
+      - api4
+    ports:
+      - "3034:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+
+  api:
+    <<: *api-common
+    container_name: api
+    profiles:
+      - api
+    ports:
+      - "3034:3033"
+
+volumes:
+  postgres_data:
