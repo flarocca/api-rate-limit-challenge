@@ -416,11 +416,10 @@ async fn test_rate_limit_under_load() {
 
     for i in 0..50 {
         let client = client.clone();
-        let account = account_id.to_string();
 
         let handle = tokio::spawn(async move {
             let request_data = json!({
-                "account_id": account,
+                "account_id": account_id,
                 "transaction_data": {
                     "type": "rate_limit_test",
                     "request_id": i

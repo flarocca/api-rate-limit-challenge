@@ -1,19 +1,9 @@
-use diesel_async::{
-    AsyncPgConnection,
-    pooled_connection::{AsyncDieselConnectionManager, bb8::Pool},
-};
-
-use postgres_models::{
-    models::{NewRateLimit, RateLimit},
-    schema::rate_limits,
-};
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::time::sleep;
 
 pub const API_BASE_URL: &str = "http://localhost:3034";
-const DATABASE_URL: &str = "postgres://postgres:postgres@localhost:5440/transaction_queue";
 
 /// Test client wrapper with convenience methods
 pub struct TestClient {
@@ -27,46 +17,6 @@ impl TestClient {
             client: Client::new(),
             base_url: API_BASE_URL.to_string(),
         }
-    }
-
-    // None of the tests insert account data for rate limiting, which should be part of the every
-    // test setup, and is also mandatory for the rate limiting to work properly. This is mainly
-    // because rate limiting is per account basis and usually involves different service prices or
-    // fees.
-    // I chose `max_request` based on what I could see in other tests, however, this was not
-    // consistent.
-    pub async fn insert_account(&self, account_id: &str) -> anyhow::Result<()> {
-        let manager = AsyncDieselConnectionManager::<AsyncPgConnection>::new(DATABASE_URL);
-        let pool: Pool<AsyncPgConnection> = Pool::builder().build(manager).await?;
-
-        let mut db_conn = pool.get().await?;
-
-        let max_request = match account_id {
-            id if id.starts_with("premium_") => 100,
-            id if id.starts_with("enterprise_") => 500,
-            _ => 20,
-        };
-
-        let new_rate_limit =
-            NewRateLimit::new(account_id.to_owned(), "TBD".to_owned(), max_request, 60);
-
-        let _ = diesel_async::RunQueryDsl::execute(
-            diesel::insert_into(rate_limits::table)
-                .values(&new_rate_limit)
-                .on_conflict((
-                    postgres_models::schema::rate_limits::account_id,
-                    postgres_models::schema::rate_limits::limit_type,
-                ))
-                .do_nothing(),
-            &mut db_conn,
-        )
-        .await
-        .map_err(|e| {
-            println!("Error inserting rate limit: {}", e);
-            anyhow::anyhow!("Failed to insert rate limit: {}", e)
-        })?;
-
-        Ok(())
     }
 
     /// Submit a transaction and return the response

@@ -46,7 +46,7 @@ which can also include traffic managers to route traffic based on clients' regio
 # Retries and Circuit Breakers
 
 Retries and circuit breakers are not yet implemented. For retries I would use `tokio-retry`, for circuit breaker I would use `tower-circuitbreaker`
-(or probably `tower-resilience` as the previous has been deprecated recently).
+(or probably `tower-resilience` as the previous one has been deprecated recently).
 
 In any case, before implementing a circuit breaker, we must stablish points of no return, otherwise we may end up with inconsistencies (e.g. we write to redis but fail
 to write in the transaction queue).
